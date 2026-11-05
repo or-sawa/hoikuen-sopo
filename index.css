@@ -232,6 +232,94 @@ li {
     text-align: center;
   }
 
+  .home-calendar-banner {
+    background: #fef7f0;
+    padding: 36px 20px 40px;
+    text-align: center;
+  }
+
+  .home-calendar-banner__inner {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .home-calendar-banner__label {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    color: #70c5c5;
+  }
+
+  .home-calendar-banner__title {
+    margin: 0 0 12px;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: #333;
+    line-height: 1.4;
+  }
+
+  .home-calendar-banner__lead {
+    margin: 0 auto 20px;
+    max-width: 36em;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    line-height: 1.8;
+    color: #555;
+  }
+
+  .home-calendar-banner__link {
+    display: inline-block;
+    padding: 16px 32px 14px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: #fff;
+    background: #70c5c5;
+    border: 2px solid #70c5c5;
+    border-radius: 32px;
+    transition: background 0.2s, border-color 0.2s;
+  }
+
+  .home-calendar-banner__link:hover {
+    background: #5ab5b5;
+    border-color: #5ab5b5;
+    color: #fff;
+  }
+
+  .home-calendar-banner__note {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+  }
+
+  .home-health-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .button-calendar {
+    background: #70c5c5;
+    border-color: #70c5c5;
+    color: #fff;
+  }
+
+  .button-calendar span {
+    color: #fff;
+  }
+
+  .button-calendar:hover {
+    background: #5ab5b5;
+    border-color: #5ab5b5;
+    color: #fff;
+  }
+
   .instagram-cta {
     display: flex;
     justify-content: center;
@@ -391,6 +479,27 @@ li {
 
     .section-primary:has(+ .instagram-section) .home-policy {
       margin-bottom: 28px;
+    }
+
+    .home-calendar-banner {
+      padding: 28px 16px 32px;
+    }
+
+    .home-calendar-banner__title {
+      font-size: 20px;
+    }
+
+    .home-calendar-banner__lead {
+      font-size: 13px;
+    }
+
+    .home-calendar-banner__link {
+      width: 100%;
+      padding: 16px 18px 14px;
+    }
+
+    .home-health-actions {
+      align-items: stretch;
     }
 
     .instagram-section {
