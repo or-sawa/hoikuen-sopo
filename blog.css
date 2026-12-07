@@ -1,0 +1,354 @@
+.pconly a {
+  color: #e8004a !important;
+}
+
+.menu {
+  display: flex;
+  justify-content: center;
+}
+
+.menu__link {
+  display: block;
+  padding: 10px 20px;
+}
+
+.menu__link:hover {
+  background-color: #70c5c5;
+  color: #666;
+}
+
+.drop-menu {
+  position: absolute;
+  top: 43px;
+  transition: all .3s;
+}
+
+.drop-menu__link {
+  display: none;
+  background-color: #70c5c5;
+  transition: all .3s;
+  padding: 5px 20px;
+}
+
+.drop-menu__link:hover {
+  background-color: lightcyan;
+}
+
+.drop-menu__link.is-active {
+  display: block;
+}
+
+.header {
+  background: #70c5c5;
+  padding-left: 0px;
+}
+
+.header.guidance::after {
+  width: 0px !important;
+}
+
+.footer {
+  background: #70c5c5;
+  color: #e8004a !important;
+}
+
+body {
+  background-color: #fff;
+  color: #333;
+  margin: 0;
+}
+
+.chapter.blog {
+  background-color: #fff;
+}
+
+.chapter.blog .headding-primary .en {
+  color: #70c5c5;
+}
+
+.sopo-blog {
+  background-color: #fef7f0;
+  padding: 48px 20px 80px;
+}
+
+.sopo-blog__inner {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.sopo-blog__lead {
+  color: #333;
+  font-size: 16px;
+  line-height: 1.9;
+  margin: 0 0 36px;
+  text-align: center;
+}
+
+.sopo-blog__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.sopo-blog__card {
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 8px 24px rgba(51, 51, 51, 0.08);
+  color: #333;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  text-decoration: none;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.sopo-blog__card:hover {
+  box-shadow: 0 12px 28px rgba(51, 51, 51, 0.14);
+  transform: translateY(-4px);
+}
+
+.sopo-blog__card img {
+  aspect-ratio: 16 / 10;
+  display: block;
+  object-fit: cover;
+  width: 100%;
+}
+
+.sopo-blog__card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 22px 22px 24px;
+}
+
+.sopo-blog__meta {
+  align-items: center;
+  color: #e8004a;
+  display: flex;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 10px;
+  letter-spacing: 0.06em;
+  margin-bottom: 10px;
+}
+
+.sopo-blog__tag {
+  background: #70c5c5;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  padding: 3px 10px;
+}
+
+.sopo-blog__card h2,
+.sopo-blog__post h1 {
+  color: #333;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+
+.sopo-blog__card p {
+  color: #555;
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.8;
+  margin: 0 0 16px;
+}
+
+.sopo-blog__more {
+  color: #70c5c5;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.sopo-blog__post {
+  display: block;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 8px 24px rgba(51, 51, 51, 0.08);
+  margin: 0 auto;
+  max-width: 820px;
+  overflow: hidden;
+}
+
+.sopo-blog__post[hidden],
+.sopo-blog__list[hidden],
+.sopo-blog__lead[hidden],
+.sopo-blog__empty[hidden] {
+  display: none !important;
+}
+
+.sopo-blog__empty {
+  color: #555;
+  text-align: center;
+}
+
+.sopo-blog-admin-link {
+  color: #e8004a;
+  display: inline-block;
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.sopo-blog__post > img {
+  display: block;
+  max-height: 420px;
+  object-fit: cover;
+  width: 100%;
+}
+
+.sopo-blog__post-body img,
+.sopo-blog__post-body video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  object-fit: contain;
+  border-radius: 12px;
+  margin: 0.4em 0 1em;
+}
+
+.sopo-blog__post-body video {
+  background: #111;
+}
+
+.sopo-blog__post-body {
+  padding: 36px 40px 48px;
+}
+
+.sopo-blog__post p {
+  color: #333;
+  font-size: 16px;
+  line-height: 2;
+  margin: 0 0 1.2em;
+}
+
+.sopo-blog__post a:not(.sopo-blog__back) {
+  color: #e8004a;
+}
+
+.sopo-blog__back {
+  border: 1px solid #333;
+  border-radius: 32px;
+  color: #333;
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  margin-top: 12px;
+  padding: 14px 28px;
+  text-decoration: none;
+}
+
+.sopo-blog__back:hover {
+  background: #70c5c5;
+  border-color: #70c5c5;
+  color: #fff;
+}
+
+.mobile-bottom-header {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  background-color: #70c5c5;
+  border-top: 1px solid #e0e0e0;
+  z-index: 9999;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.mobile-nav {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 8px 0;
+}
+
+.mobile-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-decoration: none;
+  color: #333;
+  padding: 8px 4px;
+  min-width: 60px;
+  border-radius: 8px;
+}
+
+.mobile-nav-item.active {
+  background-color: rgba(255, 255, 255, 0.3);
+  color: #e8004a;
+  font-weight: 600;
+}
+
+.mobile-nav-icon {
+  font-size: 20px;
+  margin-bottom: 4px;
+  line-height: 1;
+}
+
+.mobile-nav-text {
+  font-size: 10px;
+  font-weight: 500;
+  text-align: center;
+  line-height: 1.2;
+}
+
+@media only screen and (min-width: 1080px) {
+  .hamburger {
+    display: none;
+  }
+}
+
+@media only screen and (max-width: 736px) {
+  .pconly {
+    display: none !important;
+  }
+
+  .toplogo {
+    max-width: 20%;
+  }
+}
+
+@media only screen and (max-width: 900px) {
+  .sopo-blog__list {
+    grid-template-columns: 1fr;
+  }
+
+  .sopo-blog__post-body {
+    padding: 24px 20px 36px;
+  }
+}
+
+@media only screen and (max-width: 768px) {
+  .mobile-bottom-header {
+    display: block !important;
+  }
+
+  body {
+    padding-bottom: 120px !important;
+  }
+
+  .footer {
+    margin-bottom: 120px;
+    padding-bottom: 40px;
+  }
+
+  .footer .under {
+    margin-bottom: 40px;
+  }
+}
+
+@media only screen and (min-width: 769px) {
+  .mobile-bottom-header {
+    display: none !important;
+  }
+}

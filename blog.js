@@ -1,0 +1,140 @@
+(function () {
+  var listEl = document.getElementById('list');
+  var rootEl = document.getElementById('post-root');
+  var emptyEl = document.getElementById('blog-empty');
+  var leadEl = document.querySelector('.sopo-blog__lead');
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char];
+    });
+  }
+
+  function isSafeUrl(url) {
+    if (/^(https?:\/\/)/i.test(url)) {
+      return true;
+    }
+    return /^[a-z0-9._~/?#=&%-]+$/i.test(url) && url.charAt(0) !== '/' && url.indexOf('..') === -1;
+  }
+
+  function formatDate(iso) {
+    var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    return match ? match[1] + '.' + match[2] + '.' + match[3] : '';
+  }
+
+  function isBlogFile(url, kind) {
+    var match = /^images\/blog\/[a-z0-9]+\.(jpg|jpeg|png|webp|gif|mp4|webm|mov)$/i.exec(url || '');
+    if (!match) {
+      return false;
+    }
+    if (kind === 'video') {
+      return /\.(mp4|webm|mov)$/i.test(url);
+    }
+    return /\.(jpg|jpeg|png|webp|gif)$/i.test(url);
+  }
+
+  function renderBody(text) {
+    return String(text || '').split(/\n{2,}/).map(function (block) {
+      var html = escapeHtml(block).replace(/\n/g, '<br>');
+      html = html.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (all, alt, url) {
+        if (!isBlogFile(url, 'image')) {
+          return all;
+        }
+        return '<img src="' + escapeHtml(url) + '" alt="' + (alt || '写真') + '">';
+      });
+      html = html.replace(/@\[video\]\(([^)\s]+)\)/g, function (all, url) {
+        if (!isBlogFile(url, 'video')) {
+          return all;
+        }
+        return '<video controls playsinline preload="metadata" src="' + escapeHtml(url) + '"></video>';
+      });
+      html = html.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (all, label, url) {
+        if (!isSafeUrl(url)) {
+          return label;
+        }
+        var external = /^https?:/i.test(url);
+        var attrs = external ? ' target="_blank" rel="noopener noreferrer"' : '';
+        return '<a href="' + escapeHtml(url) + '"' + attrs + '>' + label + '</a>';
+      });
+      return '<p>' + html + '</p>';
+    }).join('');
+  }
+
+  function showFromHash() {
+    var hash = (location.hash || '').replace(/^#/, '');
+    var opened = false;
+    rootEl.querySelectorAll('.sopo-blog__post').forEach(function (post) {
+      var match = hash !== '' && hash !== 'list' && post.id === hash;
+      post.hidden = !match;
+      if (match) {
+        opened = true;
+      }
+    });
+    listEl.hidden = opened;
+    if (leadEl) {
+      leadEl.hidden = opened;
+    }
+    if (emptyEl) {
+      emptyEl.hidden = opened || listEl.children.length > 0;
+    }
+  }
+
+  function render(posts) {
+    var published = posts.filter(function (post) {
+      return post && post.published !== false && post.title;
+    }).sort(function (a, b) {
+      return String(b.date).localeCompare(String(a.date));
+    });
+
+    listEl.innerHTML = published.map(function (post) {
+      var image = post.image
+        ? '<img src="' + escapeHtml(post.image) + '" alt="' + escapeHtml(post.title) + '" width="800" height="500">'
+        : '';
+      return '<a class="sopo-blog__card" href="#' + escapeHtml(post.id) + '">' +
+        image +
+        '<div class="sopo-blog__card-body">' +
+          '<div class="sopo-blog__meta"><time datetime="' + escapeHtml(post.date) + '">' + escapeHtml(formatDate(post.date)) + '</time></div>' +
+          '<h2>' + escapeHtml(post.title) + '</h2>' +
+          '<span class="sopo-blog__more">続きを読む</span>' +
+        '</div>' +
+      '</a>';
+    }).join('');
+
+    rootEl.innerHTML = published.map(function (post) {
+      var image = post.image
+        ? '<img src="' + escapeHtml(post.image) + '" alt="' + escapeHtml(post.title) + '" width="1200" height="700">'
+        : '';
+      return '<article class="sopo-blog__post" id="' + escapeHtml(post.id) + '" hidden>' +
+        image +
+        '<div class="sopo-blog__post-body">' +
+          '<div class="sopo-blog__meta"><time datetime="' + escapeHtml(post.date) + '">' + escapeHtml(formatDate(post.date)) + '</time></div>' +
+          '<h1>' + escapeHtml(post.title) + '</h1>' +
+          renderBody(post.body) +
+          '<a class="sopo-blog__back" href="#list">記事一覧へ戻る</a>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+
+    showFromHash();
+  }
+
+  fetch('data/posts.json', { cache: 'no-cache' })
+    .then(function (response) {
+      if (!response.ok) {
+        throw new Error('failed');
+      }
+      return response.json();
+    })
+    .then(render)
+    .catch(function () {
+      if (emptyEl) {
+        emptyEl.hidden = false;
+        emptyEl.textContent = '記事を読み込めませんでした。';
+      }
+    });
+
+  window.addEventListener('hashchange', function () {
+    showFromHash();
+    window.scrollTo(0, 0);
+  });
+})();
