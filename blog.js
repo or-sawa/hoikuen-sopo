@@ -3,6 +3,7 @@
   var rootEl = document.getElementById('post-root');
   var emptyEl = document.getElementById('blog-empty');
   var leadEl = document.querySelector('.sopo-blog__lead');
+  var labelEl = document.getElementById('list-label');
 
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
@@ -19,7 +20,10 @@
 
   function formatDate(iso) {
     var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
-    return match ? match[1] + '.' + match[2] + '.' + match[3] : '';
+    if (!match) {
+      return '';
+    }
+    return Number(match[1]) + '年' + Number(match[2]) + '月' + Number(match[3]) + '日';
   }
 
   function isBlogFile(url, kind) {
@@ -74,6 +78,9 @@
     if (leadEl) {
       leadEl.hidden = opened;
     }
+    if (labelEl) {
+      labelEl.hidden = opened || listEl.children.length === 0;
+    }
     if (emptyEl) {
       emptyEl.hidden = opened || listEl.children.length > 0;
     }
@@ -86,14 +93,18 @@
       return String(b.date).localeCompare(String(a.date));
     });
 
-    listEl.innerHTML = published.map(function (post) {
-      var image = post.image
-        ? '<img src="' + escapeHtml(post.image) + '" alt="' + escapeHtml(post.title) + '" width="800" height="500">'
+    listEl.innerHTML = published.map(function (post, index) {
+      var feature = index === 0 ? ' sopo-blog__card--feature' : '';
+      var thumb = post.image
+        ? '<img src="' + escapeHtml(post.image) + '" alt="" width="800" height="500" loading="lazy">'
         : '';
-      return '<a class="sopo-blog__card" href="#' + escapeHtml(post.id) + '">' +
-        image +
+      var thumbClass = post.image ? 'sopo-blog__thumb' : 'sopo-blog__thumb sopo-blog__thumb--empty';
+      return '<a class="sopo-blog__card' + feature + '" href="#' + escapeHtml(post.id) + '">' +
+        '<div class="' + thumbClass + '">' +
+          thumb +
+          '<time class="sopo-blog__date" datetime="' + escapeHtml(post.date) + '">' + escapeHtml(formatDate(post.date)) + '</time>' +
+        '</div>' +
         '<div class="sopo-blog__card-body">' +
-          '<div class="sopo-blog__meta"><time datetime="' + escapeHtml(post.date) + '">' + escapeHtml(formatDate(post.date)) + '</time></div>' +
           '<h2>' + escapeHtml(post.title) + '</h2>' +
           '<span class="sopo-blog__more">続きを読む</span>' +
         '</div>' +
@@ -102,12 +113,12 @@
 
     rootEl.innerHTML = published.map(function (post) {
       var image = post.image
-        ? '<img src="' + escapeHtml(post.image) + '" alt="' + escapeHtml(post.title) + '" width="1200" height="700">'
+        ? '<div class="sopo-blog__post-visual"><img src="' + escapeHtml(post.image) + '" alt="" width="1200" height="700"></div>'
         : '';
       return '<article class="sopo-blog__post" id="' + escapeHtml(post.id) + '" hidden>' +
         image +
         '<div class="sopo-blog__post-body">' +
-          '<div class="sopo-blog__meta"><time datetime="' + escapeHtml(post.date) + '">' + escapeHtml(formatDate(post.date)) + '</time></div>' +
+          '<p class="sopo-blog__meta"><time datetime="' + escapeHtml(post.date) + '">' + escapeHtml(formatDate(post.date)) + '</time></p>' +
           '<h1>' + escapeHtml(post.title) + '</h1>' +
           renderBody(post.body) +
           '<a class="sopo-blog__back" href="#list">記事一覧へ戻る</a>' +
