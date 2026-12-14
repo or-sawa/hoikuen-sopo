@@ -44,13 +44,13 @@
         if (!isBlogFile(url, 'image')) {
           return all;
         }
-        return '<img src="' + escapeHtml(url) + '" alt="' + (alt || '写真') + '">';
+        return '<img data-src="' + escapeHtml(url) + '" alt="' + (alt || '写真') + '" decoding="async" loading="lazy">';
       });
       html = html.replace(/@\[video\]\(([^)\s]+)\)/g, function (all, url) {
         if (!isBlogFile(url, 'video')) {
           return all;
         }
-        return '<video controls playsinline preload="metadata" src="' + escapeHtml(url) + '"></video>';
+        return '<video controls playsinline preload="none" data-src="' + escapeHtml(url) + '"></video>';
       });
       html = html.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (all, label, url) {
         if (!isSafeUrl(url)) {
@@ -64,17 +64,36 @@
     }).join('');
   }
 
+  function activateMedia(root) {
+    var firstImage = true;
+    root.querySelectorAll('img[data-src],video[data-src]').forEach(function (el) {
+      if (el.getAttribute('src')) {
+        return;
+      }
+      if (firstImage && el.tagName === 'IMG') {
+        el.setAttribute('fetchpriority', 'high');
+        el.loading = 'eager';
+        firstImage = false;
+      }
+      el.src = el.getAttribute('data-src');
+    });
+  }
+
   function showFromHash() {
     var hash = (location.hash || '').replace(/^#/, '');
     var opened = false;
     rootEl.querySelectorAll('.sopo-blog__post').forEach(function (post) {
       var match = hash !== '' && hash !== 'list' && post.id === hash;
-      post.hidden = !match;
       if (match) {
+        activateMedia(post);
         opened = true;
       }
+      post.hidden = !match;
     });
     listEl.hidden = opened;
+    if (!opened) {
+      activateMedia(listEl);
+    }
     if (leadEl) {
       leadEl.hidden = opened;
     }
@@ -96,7 +115,7 @@
     listEl.innerHTML = published.map(function (post, index) {
       var feature = index === 0 ? ' sopo-blog__card--feature' : '';
       var thumb = post.image
-        ? '<img src="' + escapeHtml(post.image) + '" alt="" width="800" height="500" loading="lazy">'
+        ? '<img data-src="' + escapeHtml(post.image) + '" alt="" width="1200" height="900" decoding="async" loading="' + (index === 0 ? 'eager' : 'lazy') + '">'
         : '';
       var thumbClass = post.image ? 'sopo-blog__thumb' : 'sopo-blog__thumb sopo-blog__thumb--empty';
       return '<a class="sopo-blog__card' + feature + '" href="#' + escapeHtml(post.id) + '">' +
@@ -113,7 +132,7 @@
 
     rootEl.innerHTML = published.map(function (post) {
       var image = post.image
-        ? '<div class="sopo-blog__post-visual"><img src="' + escapeHtml(post.image) + '" alt="" width="1200" height="700"></div>'
+        ? '<div class="sopo-blog__post-visual"><img data-src="' + escapeHtml(post.image) + '" alt="" width="1200" height="900" decoding="async"></div>'
         : '';
       return '<article class="sopo-blog__post" id="' + escapeHtml(post.id) + '" hidden>' +
         image +

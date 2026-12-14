@@ -12,23 +12,18 @@
     <meta property="og:image" content="/images/sopo-logo.webp" />
     <meta property="og:site_name" content="ほいくえんsopo">
     <meta name="format-detection" content="telephone=no">
-    <link rel="icon" type="image/png" sizes="16x16" href="images/logo.webp">
-    <link rel="icon" type="image/png" sizes="32x32" href="images/logo.webp">
-    <link rel="icon" href="images/sopo-logo.webp">
+    <link rel="icon" href="images/sopo-logo.webp" type="image/webp">
+    <link rel="preload" href="data/posts.json" as="fetch" crossorigin>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="taniyama.css">
-    <link rel="stylesheet" href="sunny.css">
-    <link rel="stylesheet" href="side.css">
     <link rel="stylesheet" href="blog.css">
-    <script defer src="https://code.jquery.com/jquery-3.4.1.min.js" integrity="sha256-CSXorXvZcTkaix6Yvo6HppcZGetbYMGWSFlBw8HfCJo=" crossorigin="anonymous"></script>
-    <script defer src="taniyama.js"></script>
-    <script defer src="sunny.js"></script>
+    <script defer src="blog.js"></script>
   </head>
   <body data-rsssl="1" class="guidance">
-    <div class="guidance" id="container">
+    <div class="guidance active" id="container">
       <header class="header guidance" style="padding-left: 0px !important; background-color: #70c5c5;">
         <a href="index.html" class="toplogo">
-          <img src="images/sopo-logo.webp" alt="ほいくえんsopo" style="width: 100%; height: 100%;" loading="eager">
+          <img src="images/sopo-logo.webp" alt="ほいくえんsopo" width="196" height="136" decoding="async" style="width: 100%; height: 100%;">
         </a>
         <ul class="menu pconly">
           <li class="menu__item">
@@ -133,7 +128,7 @@
       <footer class="footer guidance">
         <div class="inner">
           <div class="info">
-            <div class="logo"><a href="index.html"><img src="images/sopo-logo.webp" alt="LOGO"></a></div>
+            <div class="logo"><a href="index.html"><img src="images/sopo-logo.webp" alt="LOGO" width="196" height="136" decoding="async" loading="lazy"></a></div>
             <div class="access">
               <p class="text-primary">〒890-0053<br class="for-large"><br>鹿児島市中央町16-2 南国甲南ビル1階106区画</p>
             </div>
@@ -201,9 +196,41 @@
         </div>
       </div>
     </div>
-    <script src="blog.js"></script>
     <script>
       document.addEventListener('DOMContentLoaded', function () {
+        var menuOpen = false;
+        var menuScrollY = 0;
+        var hamburger = document.querySelector('.hamburger');
+        var globalNav = document.querySelector('.global-nav');
+        var globalInner = document.querySelector('.global-nav .inner');
+        if (hamburger && globalNav) {
+          hamburger.addEventListener('click', function () {
+            if (!menuOpen) {
+              menuScrollY = window.scrollY || window.pageYOffset || 0;
+              document.body.classList.add('fixed');
+              document.body.style.top = (-menuScrollY) + 'px';
+              hamburger.classList.add('-open');
+              globalNav.classList.add('-open');
+              window.setTimeout(function () {
+                if (globalInner) {
+                  globalInner.classList.add('on');
+                }
+              }, 400);
+              menuOpen = true;
+              return;
+            }
+            document.body.classList.remove('fixed');
+            document.body.style.top = '';
+            hamburger.classList.remove('-open');
+            globalNav.classList.remove('-open');
+            if (globalInner) {
+              globalInner.classList.remove('on');
+            }
+            window.scrollTo(0, menuScrollY);
+            menuOpen = false;
+          });
+        }
+
         var parentMenuItem = document.querySelectorAll('.menu__item');
         parentMenuItem.forEach(function (item) {
           item.addEventListener('mouseover', function (e) {

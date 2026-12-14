@@ -56,6 +56,19 @@ body {
   background-color: #fff;
   color: #333;
   margin: 0;
+  font-family: "Hiragino Kaku Gothic ProN", "Hiragino Kaku Gothic Pro", "Yu Gothic", Meiryo, sans-serif;
+}
+
+.text-primary,
+.global-nav .inner .box > .wrap .list .parent span.ja,
+.global-nav .inner .box > .wrap .list .parent span.en,
+.global-nav .inner .box > .wrap .list .child .item > a,
+.footer > .inner .request .tel span,
+.footer > .under .copyright,
+.footer-nav > .wrap .list .parent span.ja,
+.footer-nav > .wrap .list .parent span.en,
+.footer-nav > .wrap .list .child .item > a {
+  font-family: "Hiragino Kaku Gothic ProN", "Hiragino Kaku Gothic Pro", "Yu Gothic", Meiryo, sans-serif;
 }
 
 .chapter.blog,
