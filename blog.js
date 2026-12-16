@@ -113,12 +113,11 @@
     });
 
     listEl.innerHTML = published.map(function (post, index) {
-      var feature = index === 0 ? ' sopo-blog__card--feature' : '';
       var thumb = post.image
-        ? '<img data-src="' + escapeHtml(post.image) + '" alt="" width="1200" height="900" decoding="async" loading="' + (index === 0 ? 'eager' : 'lazy') + '">'
+        ? '<img data-src="' + escapeHtml(post.image) + '" alt="" width="1000" height="620" decoding="async" loading="' + (index === 0 ? 'eager' : 'lazy') + '">'
         : '';
       var thumbClass = post.image ? 'sopo-blog__thumb' : 'sopo-blog__thumb sopo-blog__thumb--empty';
-      return '<a class="sopo-blog__card' + feature + '" href="#' + escapeHtml(post.id) + '">' +
+      return '<a class="sopo-blog__card" href="#' + escapeHtml(post.id) + '">' +
         '<div class="' + thumbClass + '">' +
           thumb +
           '<time class="sopo-blog__date" datetime="' + escapeHtml(post.date) + '">' + escapeHtml(formatDate(post.date)) + '</time>' +
@@ -132,7 +131,7 @@
 
     rootEl.innerHTML = published.map(function (post) {
       var image = post.image
-        ? '<div class="sopo-blog__post-visual"><img data-src="' + escapeHtml(post.image) + '" alt="" width="1200" height="900" decoding="async"></div>'
+        ? '<div class="sopo-blog__post-visual"><img data-src="' + escapeHtml(post.image) + '" alt="" width="1000" height="620" decoding="async"></div>'
         : '';
       return '<article class="sopo-blog__post" id="' + escapeHtml(post.id) + '" hidden>' +
         image +
