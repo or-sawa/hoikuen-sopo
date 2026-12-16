@@ -64,10 +64,105 @@
     }).join('');
   }
 
+  function showVideoThumbnail(video) {
+    var src = video.getAttribute('data-src');
+    if (!src || video.getAttribute('src')) {
+      return;
+    }
+    video.preload = 'auto';
+    video.playsInline = true;
+    video.src = src;
+
+    var painted = false;
+    function frameHasPicture(canvas) {
+      try {
+        var data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+        var step = Math.max(4, (Math.floor(data.length / 200) >> 2) << 2);
+        var sum = 0;
+        var count = 0;
+        var i;
+        for (i = 0; i < data.length; i += step) {
+          sum += data[i] + data[i + 1] + data[i + 2];
+          count += 1;
+        }
+        return count > 0 && (sum / count) > 18;
+      } catch (e) {
+        return true;
+      }
+    }
+    function unmute() {
+      video.muted = false;
+      video.removeAttribute('muted');
+    }
+    function paint() {
+      if (painted || !video.videoWidth || !video.videoHeight) {
+        return;
+      }
+      painted = true;
+      var maxW = 960;
+      var scale = video.videoWidth > maxW ? maxW / video.videoWidth : 1;
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+      canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+      var hasPicture = false;
+      try {
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        hasPicture = frameHasPicture(canvas);
+        if (hasPicture) {
+          video.setAttribute('poster', canvas.toDataURL('image/jpeg', 0.82));
+        }
+      } catch (e) {}
+      if (!hasPicture && !video.getAttribute('data-thumb-play')) {
+        painted = false;
+        video.setAttribute('data-thumb-play', '1');
+        video.muted = true;
+        video.setAttribute('muted', '');
+        video.addEventListener('timeupdate', function onTime() {
+          video.removeEventListener('timeupdate', onTime);
+          video.pause();
+          window.requestAnimationFrame(paint);
+        });
+        var playing = video.play();
+        if (playing && playing.catch) {
+          playing.catch(unmute);
+        }
+        return;
+      }
+      video.pause();
+      unmute();
+      if (hasPicture && video.currentTime > 0) {
+        try {
+          video.currentTime = 0;
+        } catch (err) {}
+      }
+    }
+
+    video.addEventListener('loadeddata', function () {
+      var nudge = video.duration > 0.25 ? 0.1 : 0;
+      if (!nudge) {
+        window.requestAnimationFrame(paint);
+        return;
+      }
+      video.addEventListener('seeked', function onSeeked() {
+        video.removeEventListener('seeked', onSeeked);
+        window.requestAnimationFrame(paint);
+      });
+      try {
+        video.currentTime = nudge;
+      } catch (e) {
+        window.requestAnimationFrame(paint);
+      }
+    });
+  }
+
   function activateMedia(root) {
     var firstImage = true;
     root.querySelectorAll('img[data-src],video[data-src]').forEach(function (el) {
-      if (el.getAttribute('src')) {
+      if (el.getAttribute('src') || el.getAttribute('poster')) {
+        return;
+      }
+      if (el.tagName === 'VIDEO') {
+        showVideoThumbnail(el);
         return;
       }
       if (firstImage && el.tagName === 'IMG') {
