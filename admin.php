@@ -490,33 +490,193 @@ function render_login() {
     layout_end();
 }
 
+function format_post_date($iso) {
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string) $iso, $matches)) {
+        return (string) $iso;
+    }
+    $date = DateTime::createFromFormat('!Y-m-d', $matches[0]);
+    if (!$date) {
+        return (string) $iso;
+    }
+    $weekdays = array('日', '月', '火', '水', '木', '金', '土');
+    return (int) $date->format('n') . '月' . (int) $date->format('j') . '日（' . $weekdays[(int) $date->format('w')] . '）';
+}
+
+function format_month_label($key) {
+    if (!preg_match('/^(\d{4})-(\d{2})$/', (string) $key, $matches)) {
+        return '日付なし';
+    }
+    return (int) $matches[1] . '年' . (int) $matches[2] . '月';
+}
+
+function post_plain_text($body) {
+    $text = str_replace("\r\n", "\n", (string) $body);
+    $text = preg_replace('/!\[[^\]]*\]\([^)]*\)/', ' ', $text);
+    $text = preg_replace('/@\[video\]\([^)]*\)/', ' ', $text);
+    $text = preg_replace('/\[([^\]]+)\]\([^)]*\)/', '$1', $text);
+    if (!is_string($text)) {
+        return '';
+    }
+    $collapsed = preg_replace('/\s+/u', ' ', $text);
+    if (!is_string($collapsed)) {
+        $collapsed = preg_replace('/\s+/', ' ', $text);
+    }
+    return trim(is_string($collapsed) ? $collapsed : '');
+}
+
+function post_excerpt($body, $max = 72) {
+    $text = post_plain_text($body);
+    if ($text === '') {
+        return '';
+    }
+    if (function_exists('mb_strlen') && mb_strlen($text, 'UTF-8') > $max) {
+        return mb_substr($text, 0, $max, 'UTF-8') . '…';
+    }
+    if (!function_exists('mb_strlen') && strlen($text) > $max) {
+        return substr($text, 0, $max) . '…';
+    }
+    return $text;
+}
+
+function post_list_image($post) {
+    $image = safe_image_path(isset($post['image']) ? $post['image'] : '');
+    if ($image !== '') {
+        return $image;
+    }
+    $body = isset($post['body']) ? (string) $post['body'] : '';
+    if (preg_match('#images/blog/[A-Za-z0-9]+\.(?:jpg|jpeg|png|webp|gif)#i', $body, $matches)) {
+        return safe_image_path($matches[0]);
+    }
+    return '';
+}
+
 function render_list() {
     $posts = load_posts();
+    $total = count($posts);
+    $publishedCount = 0;
+    foreach ($posts as $post) {
+        if (!empty($post['published'])) {
+            $publishedCount++;
+        }
+    }
+    $draftCount = $total - $publishedCount;
+    $groups = array();
+    foreach ($posts as $post) {
+        $date = isset($post['date']) ? (string) $post['date'] : '';
+        $key = preg_match('/^(\d{4})-(\d{2})/', $date, $matches) ? $matches[1] . '-' . $matches[2] : 'unknown';
+        if (!isset($groups[$key])) {
+            $groups[$key] = array();
+        }
+        $groups[$key][] = $post;
+    }
+
     layout_start('記事一覧');
     admin_bar();
-    echo '<main class="admin-main"><section class="admin-card">';
-    echo '<div class="admin-toolbar"><h1>記事一覧</h1><a class="admin-button" href="admin.php?action=edit">新しい記事</a></div>';
+    echo '<main class="admin-main">';
     render_message();
-    if (count($posts) === 0) {
-        echo '<p>まだ記事がありません。</p>';
+    echo '<section class="admin-card admin-list">';
+    echo '<div class="admin-toolbar">';
+    echo '<div class="admin-toolbar__text">';
+    echo '<h1>記事一覧</h1>';
+    if ($total > 0) {
+        echo '<p class="admin-summary">';
+        echo '<span>' . $total . '件</span>';
+        echo '<span>公開 ' . $publishedCount . '</span>';
+        echo '<span>下書き ' . $draftCount . '</span>';
+        echo '<span>新しい順</span>';
+        echo '</p>';
+    }
+    echo '</div>';
+    echo '<a class="admin-button" href="admin.php?action=edit">新しい記事</a>';
+    echo '</div>';
+
+    if ($total === 0) {
+        echo '<p class="admin-empty">まだ記事がありません。</p>';
     } else {
-        echo '<table class="admin-table"><thead><tr><th>日付</th><th>タイトル</th><th>状態</th><th></th></tr></thead><tbody>';
-        foreach ($posts as $post) {
-            $public = !empty($post['published']);
-            echo '<tr>';
-            echo '<td>' . h(isset($post['date']) ? $post['date'] : '') . '</td>';
-            echo '<td>' . h(isset($post['title']) ? $post['title'] : '') . '</td>';
-            echo '<td><span class="admin-status ' . ($public ? 'is-public' : 'is-draft') . '">' . ($public ? '公開' : '下書き') . '</span></td>';
-            echo '<td><div class="admin-row-actions">';
-            echo '<a class="admin-button secondary" href="admin.php?action=edit&id=' . h($post['id']) . '">編集</a>';
-            echo '<form method="post" action="admin.php" onsubmit="return confirm(\'この記事を削除しますか？\');">';
-            echo '<input type="hidden" name="csrf" value="' . h(csrf_token()) . '">';
-            echo '<input type="hidden" name="action" value="delete">';
-            echo '<input type="hidden" name="id" value="' . h($post['id']) . '">';
-            echo '<button class="danger" type="submit">削除</button></form>';
-            echo '</div></td></tr>';
+        echo '<div class="admin-filters" role="group" aria-label="表示する記事">';
+        echo '<button type="button" class="is-active" data-filter="all" aria-pressed="true">すべて<span>' . $total . '</span></button>';
+        echo '<button type="button" data-filter="public" aria-pressed="false">公開<span>' . $publishedCount . '</span></button>';
+        echo '<button type="button" data-filter="draft" aria-pressed="false">下書き<span>' . $draftCount . '</span></button>';
+        echo '</div>';
+        echo '<p class="admin-filter-empty" id="filter-empty" hidden>該当する記事はありません。</p>';
+        echo '<div class="admin-months">';
+        foreach ($groups as $key => $group) {
+            echo '<section class="admin-month-group">';
+            echo '<h2 class="admin-month">' . h(format_month_label($key)) . '<span>' . count($group) . '件</span></h2>';
+            echo '<ul class="admin-posts">';
+            foreach ($group as $post) {
+                $public = !empty($post['published']);
+                $title = isset($post['title']) && $post['title'] !== '' ? $post['title'] : '（無題）';
+                $date = isset($post['date']) ? (string) $post['date'] : '';
+                $thumb = post_list_image($post);
+                $excerpt = post_excerpt(isset($post['body']) ? $post['body'] : '');
+                $editUrl = 'admin.php?action=edit&id=' . rawurlencode(isset($post['id']) ? $post['id'] : '');
+                echo '<li class="admin-post" data-status="' . ($public ? 'public' : 'draft') . '">';
+                echo '<a class="admin-post__media" href="' . h($editUrl) . '" tabindex="-1" aria-hidden="true">';
+                if ($thumb !== '') {
+                    echo '<img src="' . h($thumb) . '" alt="">';
+                } else {
+                    echo '<span class="admin-post__placeholder">sopo</span>';
+                }
+                echo '</a>';
+                echo '<div class="admin-post__main">';
+                echo '<div class="admin-post__meta">';
+                echo '<time datetime="' . h($date) . '">' . h(format_post_date($date)) . '</time>';
+                echo '<span class="admin-status ' . ($public ? 'is-public' : 'is-draft') . '">' . ($public ? '公開中' : '下書き') . '</span>';
+                if ($public) {
+                    echo '<a class="admin-post__view" href="blog.html#' . h(isset($post['id']) ? $post['id'] : '') . '" target="_blank" rel="noopener noreferrer">公開ページ</a>';
+                }
+                echo '</div>';
+                echo '<h3 class="admin-post__title"><a href="' . h($editUrl) . '">' . h($title) . '</a></h3>';
+                if ($excerpt !== '') {
+                    echo '<p class="admin-post__excerpt">' . h($excerpt) . '</p>';
+                } else {
+                    echo '<p class="admin-post__excerpt is-muted">写真・動画の記事</p>';
+                }
+                echo '</div>';
+                echo '<div class="admin-post__actions">';
+                echo '<a class="admin-button secondary" href="' . h($editUrl) . '">編集</a>';
+                echo '<form method="post" action="admin.php" onsubmit="return confirm(\'この記事を削除しますか？\');">';
+                echo '<input type="hidden" name="csrf" value="' . h(csrf_token()) . '">';
+                echo '<input type="hidden" name="action" value="delete">';
+                echo '<input type="hidden" name="id" value="' . h(isset($post['id']) ? $post['id'] : '') . '">';
+                echo '<button class="danger" type="submit">削除</button>';
+                echo '</form>';
+                echo '</div></li>';
+            }
+            echo '</ul></section>';
         }
-        echo '</tbody></table>';
+        echo '</div>';
+        echo '<script>';
+        echo '(function () {';
+        echo 'var buttons = document.querySelectorAll("[data-filter]");';
+        echo 'var items = document.querySelectorAll(".admin-post");';
+        echo 'var groups = document.querySelectorAll(".admin-month-group");';
+        echo 'var empty = document.getElementById("filter-empty");';
+        echo 'buttons.forEach(function (button) {';
+        echo 'button.addEventListener("click", function () {';
+        echo 'var filter = button.getAttribute("data-filter");';
+        echo 'buttons.forEach(function (item) {';
+        echo 'var on = item === button;';
+        echo 'item.classList.toggle("is-active", on);';
+        echo 'item.setAttribute("aria-pressed", on ? "true" : "false");';
+        echo '});';
+        echo 'items.forEach(function (post) {';
+        echo 'post.hidden = filter !== "all" && post.getAttribute("data-status") !== filter;';
+        echo '});';
+        echo 'var shown = 0;';
+        echo 'groups.forEach(function (group) {';
+        echo 'var visible = group.querySelectorAll(".admin-post:not([hidden])").length;';
+        echo 'group.hidden = visible === 0;';
+        echo 'var count = group.querySelector(".admin-month span");';
+        echo 'if (count) { count.textContent = visible + "件"; }';
+        echo 'shown += visible;';
+        echo '});';
+        echo 'if (empty) { empty.hidden = shown !== 0; }';
+        echo '});';
+        echo '});';
+        echo '})();';
+        echo '</script>';
     }
     echo '</section></main>';
     layout_end();
