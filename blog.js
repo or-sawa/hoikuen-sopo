@@ -109,7 +109,11 @@
     var published = posts.filter(function (post) {
       return post && post.published !== false && post.title;
     }).sort(function (a, b) {
-      return String(b.date).localeCompare(String(a.date));
+      var byDate = String(b.date).localeCompare(String(a.date));
+      if (byDate !== 0) {
+        return byDate;
+      }
+      return (Number(b.created) || 0) - (Number(a.created) || 0);
     });
 
     listEl.innerHTML = published.map(function (post, index) {
@@ -147,7 +151,7 @@
     showFromHash();
   }
 
-  fetch('data/posts.json', { cache: 'no-cache' })
+  fetch('data/posts.json?t=' + Date.now(), { cache: 'no-store' })
     .then(function (response) {
       if (!response.ok) {
         throw new Error('failed');

@@ -8,6 +8,9 @@ session_set_cookie_params(array(
 ));
 session_start();
 
+header('Cache-Control: no-store, no-cache, must-revalidate');
+header('Pragma: no-cache');
+
 const DATA_DIR = __DIR__ . '/data';
 const PUBLIC_FILE = DATA_DIR . '/posts.json';
 const LIBRARY_FILE = DATA_DIR . '/library.php';
@@ -56,7 +59,14 @@ function write_file($path, $contents) {
     if (file_put_contents($tmp, $contents, LOCK_EX) === false) {
         return false;
     }
-    return rename($tmp, $path);
+    if (!rename($tmp, $path)) {
+        return false;
+    }
+    clearstatcache(true, $path);
+    if (function_exists('opcache_invalidate')) {
+        opcache_invalidate($path, true);
+    }
+    return true;
 }
 
 function password_is_set() {
@@ -73,20 +83,53 @@ function password_hash_value() {
 
 function load_posts() {
     if (is_file(LIBRARY_FILE)) {
+        clearstatcache(true, LIBRARY_FILE);
+        if (function_exists('opcache_invalidate')) {
+            opcache_invalidate(LIBRARY_FILE, true);
+        }
+        $source = file_get_contents(LIBRARY_FILE);
+        if (is_string($source) && preg_match("/base64_decode\\('([A-Za-z0-9+\\/=]+)'\\)/", $source, $matches)) {
+            $json = base64_decode($matches[1], true);
+            $posts = $json === false ? null : json_decode($json, true);
+            if (is_array($posts)) {
+                usort($posts, 'compare_posts');
+                return array_values($posts);
+            }
+        }
         $posts = include LIBRARY_FILE;
-        return is_array($posts) ? array_values($posts) : array();
+        if (!is_array($posts)) {
+            return array();
+        }
+        usort($posts, 'compare_posts');
+        return array_values($posts);
     }
     if (!is_file(PUBLIC_FILE)) {
         return array();
     }
+    clearstatcache(true, PUBLIC_FILE);
     $posts = json_decode(file_get_contents(PUBLIC_FILE), true);
-    return is_array($posts) ? array_values($posts) : array();
+    if (!is_array($posts)) {
+        return array();
+    }
+    usort($posts, 'compare_posts');
+    return array_values($posts);
+}
+
+function compare_posts($a, $b) {
+    $byDate = strcmp(isset($b['date']) ? $b['date'] : '', isset($a['date']) ? $a['date'] : '');
+    if ($byDate !== 0) {
+        return $byDate;
+    }
+    $aCreated = isset($a['created']) ? (int) $a['created'] : 0;
+    $bCreated = isset($b['created']) ? (int) $b['created'] : 0;
+    if ($aCreated === $bCreated) {
+        return 0;
+    }
+    return ($aCreated < $bCreated) ? 1 : -1;
 }
 
 function save_posts($posts) {
-    usort($posts, function ($a, $b) {
-        return strcmp(isset($b['date']) ? $b['date'] : '', isset($a['date']) ? $a['date'] : '');
-    });
+    usort($posts, 'compare_posts');
     $posts = array_values($posts);
     $json = json_encode($posts, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     if ($json === false) {
@@ -664,6 +707,7 @@ if ($method === 'POST' && $action === 'save') {
         'body' => $body,
         'image' => $image,
         'published' => !empty($_POST['published']),
+        'created' => isset($current['created']) ? (int) $current['created'] : (int) round(microtime(true) * 1000),
     );
     if ($index >= 0) {
         $posts[$index] = $post;
