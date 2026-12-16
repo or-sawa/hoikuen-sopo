@@ -506,7 +506,7 @@ function render_list() {
             echo '<tr>';
             echo '<td>' . h(isset($post['date']) ? $post['date'] : '') . '</td>';
             echo '<td>' . h(isset($post['title']) ? $post['title'] : '') . '</td>';
-            echo '<td><span class="admin-status ' . ($public ? 'is-public' : 'is-draft') . '">' . ($public ? '公開' : '非公開') . '</span></td>';
+            echo '<td><span class="admin-status ' . ($public ? 'is-public' : 'is-draft') . '">' . ($public ? '公開' : '下書き') . '</span></td>';
             echo '<td><div class="admin-row-actions">';
             echo '<a class="admin-button secondary" href="admin.php?action=edit&id=' . h($post['id']) . '">編集</a>';
             echo '<form method="post" action="admin.php" onsubmit="return confirm(\'この記事を削除しますか？\');">';
@@ -522,45 +522,102 @@ function render_list() {
     layout_end();
 }
 
+function editor_icon($name) {
+    if ($name === 'video') {
+        return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="6" width="13" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 10.5 21 8v8l-5-2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+    }
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M4.5 17.5 9 13l3.2 3.2L15 13.5 19.5 17.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+}
+
 function render_edit($post) {
     $isNew = empty($post['id']);
+    $published = !isset($post['published']) || !empty($post['published']);
+    $image = safe_image_path(isset($post['image']) ? $post['image'] : '');
+    $uploadLimit = upload_limit_label();
     layout_start($isNew ? '新しい記事' : '記事を編集');
     admin_bar();
-    echo '<main class="admin-main"><section class="admin-card">';
-    echo '<h1>' . ($isNew ? '新しい記事' : '記事を編集') . '</h1>';
+    echo '<main class="admin-main admin-main--editor">';
     render_message();
-    echo '<form method="post" action="admin.php" enctype="multipart/form-data">';
+    echo '<a class="admin-back" href="admin.php">← 一覧へ戻る</a>';
+    echo '<section class="admin-card admin-form-card">';
+    echo '<h1>記事</h1>';
+    echo '<form class="admin-form" method="post" action="admin.php" enctype="multipart/form-data">';
     echo '<input type="hidden" name="csrf" value="' . h(csrf_token()) . '">';
     echo '<input type="hidden" name="action" value="save">';
     echo '<input type="hidden" name="id" value="' . h(isset($post['id']) ? $post['id'] : '') . '">';
-    echo '<label for="title">タイトル</label>';
+    echo '<input type="hidden" name="remove_image" id="remove-image" value="0">';
+
+    echo '<div class="admin-field">';
+    echo '<div class="admin-field__head"><label for="title">タイトル</label><span class="admin-required">必須</span></div>';
     echo '<input id="title" name="title" type="text" required maxlength="120" value="' . h(isset($post['title']) ? $post['title'] : '') . '">';
-    echo '<label for="date">日付</label>';
+    echo '</div>';
+
+    echo '<div class="admin-field">';
+    echo '<div class="admin-field__head"><label for="image">一覧に表示される画像</label></div>';
+    echo '<div class="admin-image-picker">';
+    echo '<div class="admin-image-stage">';
+    echo '<label class="admin-image-frame' . ($image !== '' ? ' has-image' : '') . '" id="image-frame" for="image">';
+    echo '<img class="admin-image-preview" alt=""' . ($image !== '' ? ' src="' . h($image) . '"' : ' hidden') . '>';
+    echo '<span class="admin-image-placeholder">' . editor_icon('image') . '</span>';
+    echo '</label>';
+    echo '<button class="admin-image-clear" id="image-clear" type="button" aria-label="画像を外す"' . ($image !== '' ? '' : ' hidden') . '>×</button>';
+    echo '</div>';
+    echo '<input class="admin-file-input" id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif">';
+    echo '</div>';
+    echo '<p class="admin-image-caption">クリックするとファイル選択できます</p>';
+    echo '<p class="admin-help">JPG、PNG、WEBP、GIF。' . h($uploadLimit) . 'まで。記事一覧と記事の先頭に表示されます。</p>';
+    echo '</div>';
+
+    echo '<div class="admin-field">';
+    echo '<div class="admin-field__head"><label for="date">日付</label><span class="admin-required">必須</span></div>';
     echo '<input id="date" name="date" type="date" required value="' . h(isset($post['date']) ? $post['date'] : date('Y-m-d')) . '">';
-    echo '<label for="body-editor">本文</label>';
-    echo '<div class="admin-media">';
-    echo '<label class="admin-file" id="insert-image" for="body-image">本文に写真を挿入</label>';
-    echo '<label class="admin-file secondary" id="insert-video" for="body-video">本文に動画を挿入</label>';
+    echo '</div>';
+
+    echo '<div class="admin-field">';
+    echo '<div class="admin-field__head"><label for="body-editor">本文</label><span class="admin-required">必須</span></div>';
+    echo '<div class="admin-editor-box">';
+    echo '<div class="admin-editor-toolbar" role="toolbar" aria-label="本文への挿入">';
+    echo '<label class="admin-editor-tool" id="insert-image" for="body-image">' . editor_icon('image') . '<span class="admin-editor-tool__text">写真</span></label>';
+    echo '<label class="admin-editor-tool" id="insert-video" for="body-video">' . editor_icon('video') . '<span class="admin-editor-tool__text">動画</span></label>';
     echo '<input class="admin-file-input" id="body-image" type="file" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif">';
     echo '<input class="admin-file-input" id="body-video" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov">';
     echo '</div>';
-    echo '<div id="body-editor" class="admin-editor" contenteditable="true" role="textbox" aria-multiline="true"></div>';
+    echo '<div id="body-editor" class="admin-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="ここに入力します"></div>';
+    echo '</div>';
     echo '<textarea id="body" name="body" hidden>' . h(isset($post['body']) ? $post['body'] : '') . '</textarea>';
-    $uploadLimit = upload_limit_label();
-    echo '<p class="admin-help">写真と動画は、本文の中にそのまま表示されます。写真は JPG・PNG・WEBP・GIF（' . h($uploadLimit) . 'まで）、動画は MP4・WEBM・MOV（' . h($uploadLimit) . 'まで）です。リンクは [施設概要](place.html) のように書きます。</p>';
-    echo '<label for="image">一覧の写真</label>';
-    echo '<input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif">';
-    echo '<p class="admin-help">JPG、PNG、WEBP、GIF。' . h($uploadLimit) . 'まで。新しい写真を選ばなければ、今の写真のままです。</p>';
-    $image = safe_image_path(isset($post['image']) ? $post['image'] : '');
-    if ($image !== '') {
-        echo '<img class="admin-preview" src="' . h($image) . '" alt="">';
+    echo '<p class="admin-help">写真は JPG・PNG・WEBP・GIF（' . h($uploadLimit) . 'まで）、動画は MP4・WEBM・MOV（' . h($uploadLimit) . 'まで）です。リンクは [施設概要](place.html) のように書きます。</p>';
+    echo '</div>';
+
+    echo '<hr class="admin-divider">';
+    echo '<div class="admin-field">';
+    echo '<div class="admin-field__head"><label for="published">公開設定</label></div>';
+    echo '<select id="published" name="published">';
+    echo '<option value="0"' . ($published ? '' : ' selected') . '>下書き</option>';
+    echo '<option value="1"' . ($published ? ' selected' : '') . '>公開</option>';
+    echo '</select>';
+    echo '</div>';
+    echo '<button class="admin-submit" type="submit">投稿する</button>';
+    echo '</form>';
+
+    if (!$isNew) {
+        echo '<form class="admin-delete-form" method="post" action="admin.php" onsubmit="return confirm(\'この記事を削除しますか？\');">';
+        echo '<input type="hidden" name="csrf" value="' . h(csrf_token()) . '">';
+        echo '<input type="hidden" name="action" value="delete">';
+        echo '<input type="hidden" name="id" value="' . h($post['id']) . '">';
+        echo '<button class="admin-delete" type="submit">削除</button>';
+        echo '</form>';
     }
-    $published = !isset($post['published']) || !empty($post['published']);
-    echo '<label class="admin-check"><input type="checkbox" name="published" value="1"' . ($published ? ' checked' : '') . '>公開する</label>';
-    echo '<div class="admin-actions">';
-    echo '<button type="submit">保存する</button>';
-    echo '<a class="admin-button secondary" href="admin.php">一覧へ戻る</a>';
-    echo '</div></form></section></main>';
+
+    echo '</section>';
+    echo '<div class="admin-modal" id="publish-modal" hidden>';
+    echo '<div class="admin-modal__backdrop" data-close-modal></div>';
+    echo '<div class="admin-modal__panel" role="dialog" aria-modal="true" aria-labelledby="publish-modal-title">';
+    echo '<p id="publish-modal-title">コンテンツを公開します。よろしいですか？</p>';
+    echo '<div class="admin-modal__actions">';
+    echo '<button class="secondary" type="button" data-close-modal>キャンセル</button>';
+    echo '<button type="button" id="publish-confirm">投稿する</button>';
+    echo '</div></div></div>';
+    echo '</main>';
     echo '<script src="admin-editor.js"></script>';
     layout_end();
 }
@@ -671,6 +728,8 @@ if ($method === 'POST' && $action === 'save') {
     $title = safe_text(isset($_POST['title']) ? $_POST['title'] : '', 120);
     $date = isset($_POST['date']) ? (string) $_POST['date'] : '';
     $body = safe_text(isset($_POST['body']) ? $_POST['body'] : '', 20000);
+    $removeImage = isset($_POST['remove_image']) && (string) $_POST['remove_image'] === '1';
+    $keptImage = $removeImage ? '' : safe_image_path(isset($current['image']) ? $current['image'] : '');
     if ($title === '' || $body === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
         $_SESSION['form_error'] = 'タイトル、日付、本文を確認してください。';
         $_SESSION['draft'] = array(
@@ -678,7 +737,7 @@ if ($method === 'POST' && $action === 'save') {
             'title' => $title,
             'date' => $date,
             'body' => $body,
-            'image' => isset($current['image']) ? $current['image'] : '',
+            'image' => $keptImage,
             'published' => !empty($_POST['published']),
         );
         header('Location: admin.php?action=edit' . ($id !== '' ? '&id=' . rawurlencode($id) : ''));
@@ -698,7 +757,7 @@ if ($method === 'POST' && $action === 'save') {
         header('Location: admin.php?action=edit' . ($id !== '' ? '&id=' . rawurlencode($id) : ''));
         exit;
     }
-    $image = $uploaded !== '' ? $uploaded : safe_image_path(isset($current['image']) ? $current['image'] : '');
+    $image = $uploaded !== '' ? $uploaded : $keptImage;
     $original = $posts;
     $post = array(
         'id' => $index >= 0 ? $current['id'] : 'p' . bin2hex(random_bytes(4)),
@@ -718,7 +777,7 @@ if ($method === 'POST' && $action === 'save') {
         $_SESSION['form_error'] = '記事を保存できませんでした。data フォルダの書き込み権限を確認してください。';
     } else {
         release_unused_media($original, $posts);
-        flash($post['published'] ? '記事を公開しました。' : '非公開で保存しました。');
+        flash($post['published'] ? '記事を公開しました。' : '下書きで保存しました。');
     }
     header('Location: admin.php');
     exit;

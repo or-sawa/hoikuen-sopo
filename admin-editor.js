@@ -148,7 +148,14 @@
       return;
     }
 
+    function syncEmpty() {
+      var text = editor.textContent.replace(/\u00a0/g, ' ').trim();
+      editor.classList.toggle('is-empty', text === '' && !editor.querySelector('.admin-attachment'));
+    }
+
     editor.innerHTML = bodyToHtml(source.value);
+    syncEmpty();
+    editor.addEventListener('input', syncEmpty);
 
     editor.addEventListener('click', function (event) {
       var button = event.target.closest('.admin-attachment__remove');
@@ -159,18 +166,70 @@
       var figure = button.closest('figure');
       if (figure) {
         figure.remove();
+        syncEmpty();
       }
     });
+
+    var modal = document.getElementById('publish-modal');
+    var status = document.getElementById('published');
+
+    function closeModal() {
+      if (!modal) {
+        return;
+      }
+      modal.hidden = true;
+      if (status) {
+        status.focus();
+      }
+    }
+
+    function openModal() {
+      if (!modal) {
+        return;
+      }
+      modal.hidden = false;
+      var confirmButton = document.getElementById('publish-confirm');
+      if (confirmButton) {
+        confirmButton.focus();
+      }
+    }
+
+    if (modal) {
+      modal.addEventListener('click', function (event) {
+        if (event.target.closest('[data-close-modal]')) {
+          closeModal();
+        }
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !modal.hidden) {
+          closeModal();
+        }
+      });
+      document.getElementById('publish-confirm').addEventListener('click', function () {
+        form.dataset.confirmed = '1';
+        closeModal();
+        if (typeof form.requestSubmit === 'function') {
+          form.requestSubmit();
+        } else {
+          form.submit();
+        }
+      });
+    }
 
     form.addEventListener('submit', function (event) {
       var body = serializeEditor(editor);
       if (!body.trim()) {
         event.preventDefault();
+        form.dataset.confirmed = '';
         window.alert('本文を入力してください。');
         editor.focus();
         return;
       }
       source.value = body;
+      if (status && status.value === '1' && form.dataset.confirmed !== '1') {
+        event.preventDefault();
+        openModal();
+      }
     });
 
     function upload(input, kind) {
@@ -178,9 +237,12 @@
         return;
       }
       var button = document.getElementById(kind === 'video' ? 'insert-video' : 'insert-image');
-      var label = button.textContent;
+      var text = button.querySelector('.admin-editor-tool__text');
+      var label = text ? text.textContent : button.textContent;
       button.setAttribute('aria-disabled', 'true');
-      button.textContent = 'アップロード中…';
+      if (text) {
+        text.textContent = 'アップロード中…';
+      }
       var data = new FormData();
       data.append('csrf', form.querySelector('input[name="csrf"]').value);
       data.append('action', 'upload-media');
@@ -193,13 +255,16 @@
             return;
           }
           insertAttachment(editor, kind, json.url);
+          syncEmpty();
         })
         .catch(function () {
           window.alert('アップロードできませんでした。');
         })
         .then(function () {
           button.removeAttribute('aria-disabled');
-          button.textContent = label;
+          if (text) {
+            text.textContent = label;
+          }
           input.value = '';
         });
     }
@@ -210,6 +275,53 @@
     document.getElementById('body-video').addEventListener('change', function () {
       upload(this, 'video');
     });
+
+    var cover = document.getElementById('image');
+    var frame = document.getElementById('image-frame');
+    var clearCover = document.getElementById('image-clear');
+    var removeCover = document.getElementById('remove-image');
+    var preview = frame ? frame.querySelector('.admin-image-preview') : null;
+
+    function showCover(src) {
+      if (!preview || !frame || !clearCover) {
+        return;
+      }
+      preview.src = src;
+      preview.hidden = false;
+      frame.classList.add('has-image');
+      clearCover.hidden = false;
+    }
+
+    function clearCoverImage() {
+      if (!preview || !frame || !clearCover || !cover || !removeCover) {
+        return;
+      }
+      preview.removeAttribute('src');
+      preview.hidden = true;
+      frame.classList.remove('has-image');
+      clearCover.hidden = true;
+      cover.value = '';
+      removeCover.value = '1';
+    }
+
+    if (cover && frame && clearCover && removeCover && preview) {
+      cover.addEventListener('change', function () {
+        var file = cover.files && cover.files[0];
+        if (!file) {
+          return;
+        }
+        removeCover.value = '0';
+        var reader = new FileReader();
+        reader.onload = function () {
+          showCover(String(reader.result || ''));
+        };
+        reader.readAsDataURL(file);
+      });
+      clearCover.addEventListener('click', function (event) {
+        event.preventDefault();
+        clearCoverImage();
+      });
+    }
   }
 
   if (typeof document !== 'undefined') {
